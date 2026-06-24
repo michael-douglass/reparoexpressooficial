@@ -8,25 +8,84 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { ProviderNearbyRequestsMap } from '@/components/maps/provider-nearby-map';
+import { useProviderLocationTracker } from '@/features/maps/use-provider-location-tracker';
+
+interface ProviderQualificationProfession {
+  id: string;
+  name: string;
+}
+
+interface ProviderQualificationSubService {
+  id: string;
+  name: string;
+  profession_id: string;
+}
+
+interface ProviderQualifications {
+  professions: ProviderQualificationProfession[];
+  subServices: ProviderQualificationSubService[];
+}
 
 export function ProviderDashboardPage() {
   const { user } = useAuth();
   const [provider, setProvider] = useState<Provider | null>(null);
   const [pending, setPending] = useState<(ServiceRequest & { profession?: { name: string } })[]>([]);
+  const [qualifications, setQualifications] = useState<ProviderQualifications>({
+    professions: [],
+    subServices: [],
+  });
+
+  const [locationError, setLocationError] = useState('');
+
+  const { currentPosition, startTracking, stopTracking, clearLocation } = useProviderLocationTracker({
+    providerId: provider?.id ?? null,
+    isApproved: provider?.is_approved ?? false,
+    onError: setLocationError,
+  });
+
+  useEffect(() => {
+    if (!provider?.id || !provider.is_approved || !provider.is_online) return;
+    void startTracking();
+    return () => { stopTracking(); };
+  }, [provider?.id, provider?.is_approved, provider?.is_online, startTracking, stopTracking]);
 
   const load = async () => {
     if (!user) return;
     const { data: p } = await supabase.from('providers').select('*').eq('user_id', user.id).maybeSingle();
     setProvider(p as Provider | null);
     if (p) {
-      const { data } = await supabase
-        .from('service_requests')
-        .select('*, profession:professions(name)')
-        .eq('provider_id', p.id)
-        .eq('status', 'aguardando')
-        .order('created_at', { ascending: false });
-      setPending((data ?? []) as typeof pending);
+      const [{ data: requests }, { data: providerProfessions }, { data: providerSubServices }] = await Promise.all([
+        supabase
+          .from('service_requests')
+          .select('*, profession:professions(name)')
+          .eq('provider_id', p.id)
+          .eq('status', 'aguardando')
+          .order('created_at', { ascending: false }),
+        supabase.from('provider_professions').select('profession_id').eq('provider_id', p.id),
+        supabase.from('provider_sub_services').select('sub_service_id').eq('provider_id', p.id),
+      ]);
+
+      setPending((requests ?? []) as typeof pending);
+
+      const professionIds = (providerProfessions ?? []).map((row) => row.profession_id);
+      const subServiceIds = (providerSubServices ?? []).map((row) => row.sub_service_id);
+
+      const [{ data: professions }, { data: subServices }] = await Promise.all([
+        professionIds.length
+          ? supabase.from('professions').select('id, name').in('id', professionIds).order('sort_order')
+          : Promise.resolve({ data: [] as ProviderQualificationProfession[] }),
+        subServiceIds.length
+          ? supabase.from('sub_services').select('id, name, profession_id').in('id', subServiceIds).order('sort_order')
+          : Promise.resolve({ data: [] as ProviderQualificationSubService[] }),
+      ]);
+
+      setQualifications({
+        professions: (professions ?? []) as ProviderQualificationProfession[],
+        subServices: (subServices ?? []) as ProviderQualificationSubService[],
+      });
     }
   };
 
@@ -43,9 +102,23 @@ export function ProviderDashboardPage() {
 
   const toggleOnline = async (online: boolean) => {
     if (!provider) return;
-    await supabase.from('providers').update({ is_online: online }).eq('id', provider.id);
-    setProvider({ ...provider, is_online: online });
+    setLocationError('');
+
+    if (online) {
+      const started = await startTracking();
+      if (!started) return;
+      await supabase.from('providers').update({ is_online: true }).eq('id', provider.id);
+      setProvider({ ...provider, is_online: true });
+      return;
+    }
+
+    stopTracking();
+    await clearLocation();
+    await supabase.from('providers').update({ is_online: false }).eq('id', provider.id);
+    setProvider({ ...provider, is_online: false });
   };
+
+  const professionIds = qualifications.professions.map((p) => p.id);
 
   if (!provider) {
     return (
@@ -75,6 +148,81 @@ export function ProviderDashboardPage() {
           </CardContent>
         </Card>
       )}
+
+      {locationError && (
+        <Card className="border-destructive/30 bg-destructive/5">
+          <CardContent className="p-4 text-sm text-destructive">{locationError}</CardContent>
+        </Card>
+      )}
+
+      {provider.is_online && currentPosition && (
+        <Card className="card-section">
+          <CardHeader>
+            <CardTitle className="text-sm">Pedidos por perto</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ProviderNearbyRequestsMap
+              lat={currentPosition.lat}
+              lng={currentPosition.lng}
+              professionIds={professionIds}
+            />
+          </CardContent>
+        </Card>
+      )}
+
+      {provider.is_online && !currentPosition && !locationError && (
+        <Card className="card-section">
+          <CardContent className="p-4 text-sm text-muted-foreground">
+            Obtendo sua localização GPS...
+          </CardContent>
+        </Card>
+      )}
+
+      <Card className="card-section">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardTitle className="text-sm">Minhas qualificações</CardTitle>
+          <Button asChild variant="ghost" size="sm" className="h-8 text-xs">
+            <Link to="/prestador/perfil">Editar</Link>
+          </Button>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {qualifications.professions.length === 0 ? (
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">
+                Você ainda não cadastrou profissões nem serviços que realiza.
+              </p>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/prestador/perfil">Cadastrar qualificações</Link>
+              </Button>
+            </div>
+          ) : (
+            qualifications.professions.map((profession) => {
+              const subServices = qualifications.subServices.filter(
+                (subService) => subService.profession_id === profession.id,
+              );
+
+              return (
+                <div key={profession.id} className="space-y-2 rounded-lg border border-border/60 bg-muted/20 p-3">
+                  <Badge variant="default" className="text-xs font-normal">
+                    {profession.name}
+                  </Badge>
+                  {subServices.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {subServices.map((subService) => (
+                        <Badge key={subService.id} variant="secondary" className="text-[10px] font-normal">
+                          {subService.name}
+                        </Badge>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">Nenhum sub-serviço selecionado.</p>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </CardContent>
+      </Card>
 
       <Card className="card-section">
         <CardHeader><CardTitle className="text-sm">Pedidos pendentes</CardTitle></CardHeader>

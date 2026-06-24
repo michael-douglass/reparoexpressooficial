@@ -12,6 +12,17 @@ export const registerSchema = z.object({
   role: z.enum(['client', 'provider']),
 });
 
+export const adminCreateRegistrationSchema = z.object({
+  email: z.string().email('E-mail inválido'),
+  password: z.string().min(6, 'Senha deve ter no mínimo 6 caracteres'),
+  fullName: z.string().min(2, 'Nome deve ter no mínimo 2 caracteres'),
+  role: z.enum(['admin', 'provider', 'client']),
+});
+
+export const adminResetPasswordSchema = z.object({
+  password: z.string().min(6, 'Senha deve ter no mínimo 6 caracteres'),
+});
+
 export const providerProfileSchema = z.object({
   name: z.string().min(2, 'Nome obrigatório'),
   phone: z.string().min(10, 'Telefone inválido'),
@@ -60,6 +71,8 @@ export const subServiceSchema = z.object({
 
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
+export type AdminCreateRegistrationInput = z.infer<typeof adminCreateRegistrationSchema>;
+export type AdminResetPasswordInput = z.infer<typeof adminResetPasswordSchema>;
 export type ProviderProfileInput = z.infer<typeof providerProfileSchema>;
 export type ClientProfileInput = z.infer<typeof clientProfileSchema>;
 export type ServiceRequestInput = z.infer<typeof serviceRequestSchema>;

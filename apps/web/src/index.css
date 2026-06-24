@@ -66,3 +66,14 @@
     @apply bg-secondary/60 border-border focus:ring-2 focus:ring-primary/40;
   }
 }
+
+.leaflet-container {
+  font-family: inherit;
+  z-index: 0;
+}
+
+.leaflet-pane,
+.leaflet-top,
+.leaflet-bottom {
+  z-index: 1;
+}

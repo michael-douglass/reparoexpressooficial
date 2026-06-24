@@ -153,10 +153,16 @@ export interface Database {
           state: string | null;
           latitude: number | null;
           longitude: number | null;
+          current_latitude: number | null;
+          current_longitude: number | null;
+          location_updated_at: string | null;
           is_online: boolean;
           is_approved: boolean;
           is_blocked: boolean;
           rejection_reason: string | null;
+          approval_request_type: 'initial' | 'update' | null;
+          approval_requested_at: string | null;
+          pending_profile_data: Record<string, unknown> | null;
           rating: number;
           total_reviews: number;
           created_at: string;
@@ -176,10 +182,16 @@ export interface Database {
           state?: string | null;
           latitude?: number | null;
           longitude?: number | null;
+          current_latitude?: number | null;
+          current_longitude?: number | null;
+          location_updated_at?: string | null;
           is_online?: boolean;
           is_approved?: boolean;
           is_blocked?: boolean;
           rejection_reason?: string | null;
+          approval_request_type?: 'initial' | 'update' | null;
+          approval_requested_at?: string | null;
+          pending_profile_data?: Record<string, unknown> | null;
           rating?: number;
           total_reviews?: number;
           created_at?: string;
@@ -199,10 +211,16 @@ export interface Database {
           state?: string | null;
           latitude?: number | null;
           longitude?: number | null;
+          current_latitude?: number | null;
+          current_longitude?: number | null;
+          location_updated_at?: string | null;
           is_online?: boolean;
           is_approved?: boolean;
           is_blocked?: boolean;
           rejection_reason?: string | null;
+          approval_request_type?: 'initial' | 'update' | null;
+          approval_requested_at?: string | null;
+          pending_profile_data?: Record<string, unknown> | null;
           rating?: number;
           total_reviews?: number;
           created_at?: string;
@@ -412,8 +430,62 @@ export interface Database {
         };
         Relationships: [];
       };
+      service_areas: {
+        Row: {
+          id: string;
+          name: string;
+          shape_type: 'circle' | 'polygon' | 'marker';
+          center_lat: number | null;
+          center_lng: number | null;
+          radius_m: number | null;
+          coordinates: Json | null;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          shape_type: 'circle' | 'polygon' | 'marker';
+          center_lat?: number | null;
+          center_lng?: number | null;
+          radius_m?: number | null;
+          coordinates?: Json | null;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          shape_type?: 'circle' | 'polygon' | 'marker';
+          center_lat?: number | null;
+          center_lng?: number | null;
+          radius_m?: number | null;
+          coordinates?: Json | null;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
-    Views: Record<string, never>;
+    Views: {
+      providers_online_locations: {
+        Row: {
+          id: string;
+          name: string;
+          photo_url: string | null;
+          rating: number;
+          total_reviews: number;
+          latitude: number;
+          longitude: number;
+          is_online: boolean;
+          location_updated_at: string | null;
+        };
+        Relationships: [];
+      };
+    };
     Functions: {
       find_nearby_providers: {
         Args: {
@@ -435,9 +507,94 @@ export interface Database {
           is_online: boolean;
         }[];
       };
+      find_nearest_provider: {
+        Args: {
+          p_lat: number;
+          p_lng: number;
+          p_profession_id?: string;
+        };
+        Returns: {
+          id: string;
+          name: string;
+          photo_url: string | null;
+          rating: number;
+          total_reviews: number;
+          latitude: number;
+          longitude: number;
+          distance_km: number;
+          is_online: boolean;
+        }[];
+      };
+      find_nearby_open_requests: {
+        Args: {
+          p_lat: number;
+          p_lng: number;
+          p_radius_km?: number;
+          p_profession_ids?: string[];
+        };
+        Returns: {
+          id: string;
+          description: string | null;
+          neighborhood: string | null;
+          city: string | null;
+          latitude: number;
+          longitude: number;
+          distance_km: number;
+          profession_name: string;
+          created_at: string;
+        }[];
+      };
+      point_in_service_area: {
+        Args: {
+          p_lat: number;
+          p_lng: number;
+        };
+        Returns: boolean;
+      };
+      haversine_km: {
+        Args: {
+          lat1: number;
+          lng1: number;
+          lat2: number;
+          lng2: number;
+        };
+        Returns: number;
+      };
       is_admin: {
         Args: Record<string, never>;
         Returns: boolean;
+      };
+      admin_create_registration: {
+        Args: {
+          p_email: string;
+          p_password: string;
+          p_full_name: string;
+          p_role?: AppRole;
+        };
+        Returns: string;
+      };
+      admin_update_registration_role: {
+        Args: {
+          p_user_id: string;
+          p_role: AppRole;
+        };
+        Returns: undefined;
+      };
+      admin_delete_registration: {
+        Args: {
+          p_user_id: string;
+        };
+        Returns: undefined;
+      };
+      admin_reset_registration_password: {
+        Args: {
+          p_user_id: string;
+          p_password: string;
+          p_email?: string;
+          p_full_name?: string;
+          p_role?: AppRole;
+        };
+        Returns: string;
       };
     };
     Enums: {

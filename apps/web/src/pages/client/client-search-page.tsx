@@ -11,6 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { geocodeAddress, getCurrentPosition } from '@/lib/geolocation';
 import { formatDistance } from '@/lib/utils';
+import { SearchProvidersMap } from '@/components/maps/search-providers-map';
 
 export function ClientSearchPage() {
   const [params] = useSearchParams();
@@ -111,6 +112,10 @@ export function ClientSearchPage() {
 
       {error && <p className="text-sm text-destructive">{error}</p>}
       {loading && <p className="text-sm text-muted-foreground">Buscando prestadores...</p>}
+
+      {lat != null && lng != null && providers.length > 0 && (
+        <SearchProvidersMap clientLat={lat} clientLng={lng} providers={providers} />
+      )}
 
       <div className="space-y-3">
         {providers.map((p) => (

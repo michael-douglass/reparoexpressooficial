@@ -9,8 +9,9 @@ import { LoginPage } from '@/pages/login-page';
 import { RegisterPage } from '@/pages/register-page';
 import { AdminDashboardPage } from '@/pages/admin/admin-dashboard-page';
 import { AdminProfessionsPage } from '@/pages/admin/admin-professions-page';
-import { AdminProvidersPage } from '@/pages/admin/admin-providers-page';
 import { AdminOrdersPage } from '@/pages/admin/admin-orders-page';
+import { AdminRegistrationsPage } from '@/pages/admin/admin-registrations-page';
+import { AdminServiceAreasPage } from '@/pages/admin/admin-service-areas-page';
 import { ClientHomePage } from '@/pages/client/client-home-page';
 import { ClientCatalogPage } from '@/pages/client/client-catalog-page';
 import { ClientSearchPage } from '@/pages/client/client-search-page';
@@ -36,8 +37,9 @@ export function AppRoutes() {
         <Route element={<RoleGuard allowed={['admin']} />}>
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboardPage />} />
+            <Route path="cadastros" element={<AdminRegistrationsPage />} />
             <Route path="profissoes" element={<AdminProfessionsPage />} />
-            <Route path="prestadores" element={<AdminProvidersPage />} />
+            <Route path="areas" element={<AdminServiceAreasPage />} />
             <Route path="pedidos" element={<AdminOrdersPage />} />
           </Route>
         </Route>

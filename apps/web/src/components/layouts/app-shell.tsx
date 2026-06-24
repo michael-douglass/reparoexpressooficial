@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 
 interface AppShellProps {
   title: string;
-  nav: { to: string; label: string }[];
+  nav: { to: string; label: string; badge?: number }[];
   children: React.ReactNode;
 }
 
@@ -34,10 +34,15 @@ export function AppShell({ title, nav, children }: AppShellProps) {
                 key={item.to}
                 to={item.to}
                 className={cn(
-                  'rounded-lg px-3 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground hover:bg-primary/8 hover:text-primary',
+                  'inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground hover:bg-primary/8 hover:text-primary',
                 )}
               >
                 {item.label}
+                {item.badge != null && item.badge > 0 && (
+                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-bold text-amber-950">
+                    {item.badge > 99 ? '99+' : item.badge}
+                  </span>
+                )}
               </Link>
             ))}
           </nav>
@@ -53,9 +58,14 @@ export function AppShell({ title, nav, children }: AppShellProps) {
             <Link
               key={item.to}
               to={item.to}
-              className="shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground hover:text-primary"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground hover:text-primary"
             >
               {item.label}
+              {item.badge != null && item.badge > 0 && (
+                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-bold text-amber-950">
+                  {item.badge > 99 ? '99+' : item.badge}
+                </span>
+              )}
             </Link>
           ))}
         </nav>

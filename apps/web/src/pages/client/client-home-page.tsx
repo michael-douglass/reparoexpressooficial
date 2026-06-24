@@ -7,6 +7,7 @@ import { supabase } from '@reparo/supabase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
+import { ClientNearestProviderMap } from '@/components/maps/client-nearest-map';
 
 const groupIcons: Record<string, typeof Home> = {
   home: Home,
@@ -30,6 +31,8 @@ export function ClientHomePage() {
         <h1 className="font-display text-2xl uppercase tracking-widest text-foreground">Encontre um profissional</h1>
         <p className="mt-1 text-sm text-muted-foreground">Prestadores perto de você, prontos para ajudar</p>
       </div>
+
+      <ClientNearestProviderMap />
 
       <div className="relative">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary/60" strokeWidth={2.25} />

@@ -4,6 +4,7 @@ import { Users, Briefcase, ClipboardList } from 'lucide-react';
 import { supabase } from '@reparo/supabase';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { AdminProvidersMap, AdminClientsMap } from '@/components/maps/admin-maps';
 
 export function AdminDashboardPage() {
   const [stats, setStats] = useState({ pendingProviders: 0, ordersToday: 0, professions: 0 });
@@ -12,7 +13,10 @@ export function AdminDashboardPage() {
     async function load() {
       const today = new Date().toISOString().split('T')[0];
       const [pending, orders, profs] = await Promise.all([
-        supabase.from('providers').select('id', { count: 'exact', head: true }).eq('is_approved', false),
+        supabase
+          .from('providers')
+          .select('id', { count: 'exact', head: true })
+          .not('approval_request_type', 'is', null),
         supabase.from('service_requests').select('id', { count: 'exact', head: true }).gte('created_at', today),
         supabase.from('professions').select('id', { count: 'exact', head: true }),
       ]);
@@ -58,8 +62,28 @@ export function AdminDashboardPage() {
         </Card>
       </div>
       <div className="flex flex-wrap gap-3">
-        <Button asChild><Link to="/admin/prestadores">Aprovar prestadores</Link></Button>
+        <Button asChild variant="secondary"><Link to="/admin/cadastros">Controle de cadastros</Link></Button>
         <Button asChild variant="secondary"><Link to="/admin/profissoes">Gerenciar profissões</Link></Button>
+        <Button asChild variant="secondary"><Link to="/admin/areas">Áreas de atuação</Link></Button>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card className="card-section">
+          <CardHeader>
+            <CardTitle className="text-sm">Prestadores online</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <AdminProvidersMap />
+          </CardContent>
+        </Card>
+        <Card className="card-section">
+          <CardHeader>
+            <CardTitle className="text-sm">Pedidos aguardando (clientes)</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <AdminClientsMap />
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
